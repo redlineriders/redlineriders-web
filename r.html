@@ -25,7 +25,7 @@
   <section id="tartalom"></section>
 </main>
 <script src="/assets/rr.js?v=20261226"></script>
-<script src="/assets/terkep.js?v=20261226"></script>
+<script src="/assets/terkep.js?v=20261226b"></script>
 <script>
 // /r?k=KOD = egy megosztott kor vagy menet (2026-12-26). Adat: megosztas_nyit (195), a levagast a SZERVER vegzi.
 // KET CIM, EGY OLDAL: a kepre irt redlineriders.com/KOD a 404.html-bol ide ugrik. A baratnak ez a cim megy:
@@ -184,7 +184,7 @@
     if (!kod) { allapot = new URLSearchParams(location.search).get('k') ? 'nincs' : 'beir'; rajzol(); return; }
     allapot = 'tolt'; rajzol();
     RR.rpc('megosztas_nyit', { p_kod: kod }).then(function (v) {
-      if (v && v.ok && v.forras === 'ut') { location.replace('/route/' + v.route_id); return; }
+      if (v && v.ok && v.forras === 'ut') { location.replace('/route/' + v.route_id + (new URLSearchParams(location.search).get('lang') ? '?lang=' + nyelv : '')); return; }
       if (v && v.ok) { adat = v; allapot = 'ok'; } else { allapot = 'nincs'; }
       rajzol();
     }).catch(function () { allapot = 'hiba'; rajzol(); });

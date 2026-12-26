@@ -10,9 +10,9 @@
   var VAR_MS = 6000;
   var NS = 'http://www.w3.org/2000/svg';
   var SZ = {
-    hu: { nagy: 'Nagyítás', zar: 'Bezárás', ket: 'Két ujjal mozgathatod a térképet', gorgo: 'Ctrl + görgő a nagyításhoz', mac: '⌘ + görgő a nagyításhoz' },
-    de: { nagy: 'Vergrößern', zar: 'Schließen', ket: 'Karte mit zwei Fingern bewegen', gorgo: 'Strg + Scrollen zum Zoomen', mac: '⌘ + Scrollen zum Zoomen' },
-    en: { nagy: 'Enlarge', zar: 'Close', ket: 'Use two fingers to move the map', gorgo: 'Ctrl + scroll to zoom', mac: '⌘ + scroll to zoom' }
+    hu: { nagy: 'Nagyítás', zar: 'Bezárás' },
+    de: { nagy: 'Vergrößern', zar: 'Schließen' },
+    en: { nagy: 'Enlarge', zar: 'Close' }
   };
   var konyvtar = null, elozo = null;
   function svgEl(tag, attr) {
@@ -112,11 +112,15 @@
       pts.forEach(function (p) { hatar.extend(p); });
       map = new ml.Map({ container: doboz, style: x[0], bounds: hatar, fitBoundsOptions: { padding: 36 },
         dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 17,
-        // A lapon egy ujj a LAPOT gorgeti, ketto a terkepet; teljes kepernyon egy ujj is eleg.
-        cooperativeGestures: true,
-        attributionControl: { compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' },
-        locale: { 'CooperativeGesturesHandler.MobileHelpText': t.ket, 'CooperativeGesturesHandler.WindowsHelpText': t.gorgo,
-          'CooperativeGesturesHandler.MacHelpText': t.mac } });
+        attributionControl: { compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' } });
+      // A KIS TERKEP ALLO KEP, mint az appban (Zsolt 2026-12-26): nagyitani csak megnyitva lehet.
+      // ELVETVE: ket ujjas nagyitas mar a lapon - mellette a megnyito gombnak nem volt ertelme.
+      function mozgathato(igen) {
+        ['scrollZoom', 'boxZoom', 'dragPan', 'keyboard', 'doubleClickZoom', 'touchZoomRotate'].forEach(function (n) {
+          if (igen) map[n].enable(); else map[n].disable();
+        });
+      }
+      mozgathato(false);
       map.touchZoomRotate.disableRotation();
       map.keyboard.disableRotation();
       map.on('load', function () {
@@ -140,7 +144,8 @@
           g.textContent = '';
           g.appendChild(ikon(nyit ? 'M5 5l14 14M19 5L5 19' : 'M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5'));
           g.setAttribute('aria-label', nyit ? t.zar : t.nagy);
-          if (nyit) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
+          mozgathato(nyit);
+          map.getCanvas().style.cursor = nyit ? '' : 'pointer';
           map.resize();
           map.fitBounds(hatar, { padding: nyit ? 56 : 36, animate: false });
         }
@@ -148,6 +153,10 @@
         g.onclick = function () { allit(!hely.classList.contains('teljes')); };
         billentyu = function (e) { if (e.key === 'Escape' && hely.classList.contains('teljes')) allit(false); };
         document.addEventListener('keydown', billentyu);
+        // Maga a kis terkep is megnyitja: a legtobben arra koppintanak, nem a gombra. A forrasmegjeloles link marad.
+        doboz.addEventListener('click', function (e) {
+          if (!hely.classList.contains('teljes') && !e.target.closest('.maplibregl-ctrl')) allit(true);
+        });
         hely.appendChild(g);
         allit(false);
       });
