@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Redline Riders</title>
 <!-- VERZIOJEL (2026-10-11): a GitHub Pages 10 percig cache-elteti a kozos fajlokat (max-age=600), es a bongeszo addig a regit hasznalja. MINDEN rr.js / rr.css modositasnal a ?v= jelet at kell irni (a 404.html-ben ES a join.html-ben). -->
-<link rel="stylesheet" href="/assets/rr.css?v=20261011">
+<link rel="stylesheet" href="/assets/rr.css?v=20261226">
 </head>
 <body>
 <main class="lap">
@@ -15,15 +15,15 @@
   </header>
   <section id="tartalom"></section>
 </main>
-<script src="/assets/rr.js?v=20261011"></script>
+<script src="/assets/rr.js?v=20261226"></script>
+<script src="/assets/terkep.js?v=20261226"></script>
 <script>
 // 404.html = a /route/{id} oldal (2026-10-03).
 // MIERT 404: a GitHub Pages statikus; minden nem letezo utat ez a fajl szolgal ki, a cim megmarad,
 // tehat az id a cimbol kiolvashato. A falikep QR-je (canvas-builder:446, generate-canvas-image) mar
 // NYOMTATVA erre mutat. Helyi probahoz: /404.html?id=...
 // TARTALOM (Zsolt 2026-10-03): PONTOSAN az, amit egy IDEGEN user lat az app route-info oldalan,
-// HAROM kulonbseggel: (1) a terkep alapreteg nelkuli SVG - a Mapbox-kepet a weben nem adhatjuk ki
-// (Product Terms 1.9 / 2.8.1); a sajat terkepszerver utan UGYANAZ a kep jon ide, mint az appba;
+// HAROM kulonbseggel: (1) a terkep a SAJAT szerverrol jon (assets/terkep.js, 2026-12-26, a 9fz tetel);
 // (2) az osszehasonlito racs (sebesseg) kimarad; (3) a kepek elmosva, csak a darabszam - a valodi
 // kep el sem jut a bongeszobe (137 fejlece). Adat: nyilvanos_ut (137), egy hivas.
 // KET PELDANYBAN ELO SZABALYOK: helySor/orszagCsoportok (lib/helyszoveg.ts) es a fel csillag
@@ -76,6 +76,13 @@
   var CSILLAG = 'M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01z';
   var reszek = location.pathname.split('/').filter(Boolean);
   var qid = new URLSearchParams(location.search).get('id');
+  // MEGOSZTAS-KOD a cimben (redlineriders.com/7F3K4, 2026-12-26): a kepre irt rovid cim az /r oldalra ugrik.
+  var megosztas = reszek.length === 1 ? RR.kodTisztit(reszek[0]) : null;
+  if (megosztas) {
+    var ny = new URLSearchParams(location.search).get('lang');
+    location.replace('/r?k=' + megosztas + (ny ? '&lang=' + encodeURIComponent(ny) : ''));
+    return;
+  }
   var utvonalLap = reszek[0] === 'route' || !!qid;
   var nyers = (reszek.length === 2 && reszek[0] === 'route') ? reszek[1] : qid;
   var id = nyers && /^[0-9a-f-]{36}$/i.test(nyers) ? nyers.toLowerCase() : null;
@@ -148,45 +155,6 @@
     if (szammal) sor.appendChild(el('span', 'csillag-szam', v.toFixed(1)));
     return sor;
   }
-  // Negyzetes keret (az app RouteMap-je is negyzetes), a 200 m-rel VAGOTT ut-vonal.
-  function vonalSvg(koord) {
-    var pts = (Array.isArray(koord) ? koord : []).filter(function (p) {
-      return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]);
-    });
-    if (pts.length < 2) return null;
-    var latK = 0;
-    pts.forEach(function (p) { latK += Number(p[1]); });
-    latK = latK / pts.length;
-    var kx = Math.cos(latK * Math.PI / 180);
-    var xy = pts.map(function (p) { return [Number(p[0]) * kx, -Number(p[1])]; });
-    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    xy.forEach(function (p) {
-      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
-      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
-    });
-    // NORMALIZALAS (2026-10-11): a nyers fokok (pl. 6.77 / -48.62) egy ~0.01 fokos viewBox-ban harmincezerszeres
-    // nagyitast jelentettek. A Safari (WebKit) az SVG-utvonalat csokkentett pontossaggal szamolja, es ekkora
-    // nagyitasnal a vonal eltunt - minel rovidebb az ut, annal biztosabban (az 1 km-es Giengen Szivverese ures volt).
-    // Most minden pont egy 1000-es skalara kerul a kozeppontbol, igy a nagyitas kicsi es utmerettol fuggetlen.
-    var kx0 = (minX + maxX) / 2, ky0 = (minY + maxY) / 2;
-    var sk = 1000 / (Math.max(maxX - minX, maxY - minY) || 0.0001);
-    xy = xy.map(function (p) { return [(p[0] - kx0) * sk, (p[1] - ky0) * sk]; });
-    minX = (minX - kx0) * sk; maxX = (maxX - kx0) * sk; minY = (minY - ky0) * sk; maxY = (maxY - ky0) * sk;
-    var oldal = Math.max(maxX - minX, maxY - minY) * 1.16 || 0.002;
-    var vx = (minX + maxX) / 2 - oldal / 2, vy = (minY + maxY) / 2 - oldal / 2;
-    var svg = svgEl('svg', { viewBox: [vx, vy, oldal, oldal].join(' '), 'class': 'vonal' });
-    var d = xy.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(6) + ' ' + p[1].toFixed(6); }).join(' ');
-    [['#F5F5F5', 8], ['#E63030', 4]].forEach(function (u) {
-      svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: u[0], 'stroke-width': u[1],
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
-    });
-    var r = oldal * 0.022;
-    [xy[0], xy[xy.length - 1]].forEach(function (p) {
-      svg.appendChild(svgEl('circle', { cx: p[0], cy: p[1], r: r, fill: '#F5F5F5' }));
-      svg.appendChild(svgEl('circle', { cx: p[0], cy: p[1], r: r * 0.6, fill: '#E63030' }));
-    });
-    return svg;
-  }
   function lakatCsempe() {
     var c = el('div', 'galeria-csempe');
     var svg = svgEl('svg', { viewBox: '0 0 24 24', 'class': 'lakat' });
@@ -234,9 +202,8 @@
     ss.appendChild(kd);
     tartalom.appendChild(ss);
     var tk = el('div', 'terkep');
-    var svg = vonalSvg(adat.koordinatak);
-    if (svg) tk.appendChild(svg);
     tartalom.appendChild(tk);
+    RR.terkep(tk, adat.koordinatak, nyelv); // vonal, es ha a szerver el, elo terkep (terkep.js)
 
     // FO ADATOK: a felfedezesi menet (a route-info RideFactsBlock-ja). A hianyzo cella kimarad;
     // 6 cella -> 3 oszlop, kulonben 4. A 0 m-es szint NEM latszik (Zsolt elve 2026-09-05).

@@ -2,7 +2,7 @@
 // MIERT KOZOS: a /join es a /route oldal ugyanazt a nyelvvalasztast, bolt-gombot es RPC-hivast
 // hasznalja; az App Store / Google Play link elesitesekor EGY helyen kell atirni (BOLT).
 // A kulcs PUBLISHABLE: nyilvanosnak keszult (az appban is benne van); a 128 ota az anon
-// szerep csak a ket nyilvanos DEFINER fuggvenyt hivhatja (136).
+// szerep csak a nyilvanos DEFINER fuggvenyeket hivhatja (136, 137, 195).
 (function () {
   var SB_URL = 'https://uhikqhpaafgkhbqeurpa.supabase.co';
   var SB_KEY = 'sb_publishable_QVw4zARsatpfjw2lVXeXBg_Js3bOXEp';
@@ -38,6 +38,16 @@
     if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'ios'; // iPadOS asztali UA-val
     return 'desktop';
   }
+  // LETOLTES CIME (2026-12-26, Zsolt): az app megjeleneseig a varolistara visz. A bolt csak EN/DE, a magyar az
+  // angolra megy. ELESITESKOR ITT kell a platform szerinti App Store / Play linkre cserelni.
+  function letoltesUrl(nyelv) {
+    return 'https://shop.redlineriders.com' + (nyelv === 'de' ? '/de' : '') + '/pages/app';
+  }
+  // MEGOSZTAS-KOD: 5 jegy (kozossegi) vagy 10 jegy (barati), 0 / O / 1 / I nelkul, legalabb egy szamjeggyel (194).
+  function kodTisztit(s) {
+    var k = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    return /^([2-9A-HJ-NP-Z]{5}|[2-9A-HJ-NP-Z]{10})$/.test(k) && /[2-9]/.test(k) ? k : null;
+  }
   // Amikor az app elesedik: ide jon az url, es a gomb link lesz. Egy QR - minden platform.
   var BOLT = {
     ios: { hu: 'Hamarosan az App Store-ban', de: 'Bald im App Store', en: 'Coming soon to the App Store' },
@@ -48,18 +58,19 @@
     var p = platform();
     var melyik = p === 'desktop' ? ['ios', 'android'] : [p];
     return melyik.map(function (k) {
-      var d = document.createElement('div');
+      var d = document.createElement('a');
+      d.href = letoltesUrl(nyelv);
       d.className = elsodleges ? 'gomb' : 'gomb masodlagos';
-      d.style.cursor = 'default';
+      d.style.cursor = 'pointer';
       d.textContent = BOLT[k][nyelv];
       return d;
     });
   }
   // LETOLTES-SAV (2026-10-11, Zsolt): a falikep QR-jebol erkezo latogato fo teendoje a letoltes, de a bolt-gombok
-  // a lap aljan vannak -> alul egy mindig latszo sav feher gombbal. Az elesitesig a gomb a lap aljara gorget
-  // (#boltok, ott a "Hamarosan" gombok); elesiteskor itt kap linket a BOLT tablabol, platform szerint.
+  // a lap aljan vannak -> alul egy mindig latszo sav feher gombbal. 2026-12-26 ota a letoltesUrl-re visz.
   // MIERT also sav es nem gomb a cim alatt: az gorgeteskor eltunne, a sav vegig ott van, es nem takar tartalmat.
   var SAV = { hu: 'APP LETÖLTÉSE', de: 'APP HOLEN', en: 'GET THE APP' };
+  function letoltesFelirat(nyelv) { return SAV[nyelv] || SAV.en; }
   function letoltesSav(nyelv) {
     var regi = document.getElementById('letoltes-sav');
     if (regi) regi.remove();
@@ -76,15 +87,11 @@
     p1.className = 'piros';
     p1.textContent = 'REDLINE';
     logo.appendChild(p1);
-    logo.appendChild(document.createTextNode(' RIDERS'));
-    var g = document.createElement('button');
-    g.type = 'button';
+    logo.appendChild(document.createTextNode('\u00a0RIDERS'));
+    var g = document.createElement('a');
     g.className = 'gomb letoltes-gomb';
-    g.textContent = SAV[nyelv] || SAV.en;
-    g.onclick = function () {
-      var b = document.getElementById('boltok');
-      if (b) b.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    };
+    g.textContent = letoltesFelirat(nyelv);
+    g.href = letoltesUrl(nyelv);
     belso.appendChild(logo);
     belso.appendChild(g);
     sav.appendChild(belso);
@@ -108,4 +115,7 @@
   window.RR = { nyelvValaszt: nyelvValaszt, nyelvSav: nyelvSav, platform: platform,
     boltGombok: boltGombok, rpc: rpc, biztonsagosKep: biztonsagosKep };
   window.RR.letoltesSav = letoltesSav;
+  window.RR.letoltesUrl = letoltesUrl;
+  window.RR.letoltesFelirat = letoltesFelirat;
+  window.RR.kodTisztit = kodTisztit;
 })();

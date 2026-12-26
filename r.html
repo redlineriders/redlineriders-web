@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Redline Riders</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Redline Riders">
+<meta property="og:title" content="Redline Riders – a ride shared with you">
+<meta property="og:description" content="Open the map and see the route.">
+<meta property="og:image" content="https://redlineriders.com/assets/megosztas.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- VERZIOJEL: a GitHub Pages 10 percig cache-eli a kozos fajlokat. rr.js / rr.css / terkep.js modositasnal a ?v= jelet at kell irni: index, join, r, 404. -->
+<link rel="stylesheet" href="/assets/rr.css?v=20261226">
+</head>
+<body>
+<main class="lap">
+  <header class="fej">
+    <a class="logo" href="/" style="color: inherit; text-decoration: none;"><span class="piros">REDLINE</span> RIDERS</a>
+    <nav class="nyelv" id="nyelv"></nav>
+  </header>
+  <section id="tartalom"></section>
+</main>
+<script src="/assets/rr.js?v=20261226"></script>
+<script src="/assets/terkep.js?v=20261226"></script>
+<script>
+// /r?k=KOD = egy megosztott kor vagy menet (2026-12-26). Adat: megosztas_nyit (195), a levagast a SZERVER vegzi.
+// KET CIM, EGY OLDAL: a kepre irt redlineriders.com/KOD a 404.html-bol ide ugrik. A baratnak ez a cim megy:
+// ez valodi oldal (200-as valasz), ezert a WhatsApp elonezetet mutat; a 404-es cimekre nem.
+// ELONEZET: mindenkinel ugyanaz a kep es szoveg (statikus tarhely).
+// APPOS UT kodja a /route oldalra megy: ott mar minden adat megvan, ne legyen ket oldal ugyanarra.
+// SEBESSEG NINCS (Zsolt). A lejart es a sosem letezett kod valasza azonos: egy szoveg szol mindkettorol.
+(function () {
+  var SZ = {
+    hu: { title: 'Megosztott kör', kort: 'megosztott veled egy kört', menetet: 'megosztotta veled a menetét',
+      veletlen: 'VÉLETLEN ÚT', menet: 'MENET', oraHosszu: ' ÓRA', foAdatok: 'FŐ ADATOK', idoCim: 'IDŐ', kanyar: 'KANYAR', szint: 'SZINT M', ora: 'ó', perc: 'p',
+      kodCim: 'A KÓD', kodInfo: 'Írd be az appban a Véletlen út lapon, és indulhat a navigáció.',
+      meddig: function (n) { return 'Még ' + n + ' napig él.'; }, masol: 'KÓD MÁSOLÁSA', masolva: 'MÁSOLVA', megosztom: 'MEGOSZTOM', linkMasolva: 'LINK MÁSOLVA',
+      nemEl: 'EZ A KÓD NEM ÉL', nemElInfo: 'A megosztás 30 nap után lejár. Az is lehet, hogy a kódba csúszott egy hiba.',
+      vanKod: 'VAN EGY KÓDOD?', megnyit: 'MEGNYITOM', alak: 'A kód 5 vagy 10 jegyű. A 0, O, 1 és I nem szerepel benne.',
+      hiba: 'Nem sikerült betölteni. Ellenőrizd a netkapcsolatot.', ujra: 'ÚJRA', tolt: 'Betöltés…' },
+    de: { title: 'Geteilte Runde', kort: 'hat eine Runde mit dir geteilt', menetet: 'hat eine Fahrt mit dir geteilt',
+      veletlen: 'ZUFALLSTOUR', menet: 'FAHRT', oraHosszu: ' STD', foAdatok: 'ECKDATEN', idoCim: 'ZEIT', kanyar: 'KURVEN', szint: 'HÖHE M', ora: 'Std', perc: 'Min',
+      kodCim: 'DER CODE', kodInfo: 'Gib ihn in der App unter Zufallstour ein, und die Navigation kann starten.',
+      meddig: function (n) { return n === 1 ? 'Noch 1 Tag gültig.' : 'Noch ' + n + ' Tage gültig.'; }, masol: 'CODE KOPIEREN', masolva: 'KOPIERT', megosztom: 'TEILEN', linkMasolva: 'LINK KOPIERT',
+      nemEl: 'DIESER CODE IST NICHT GÜLTIG', nemElInfo: 'Geteilte Runden laufen nach 30 Tagen ab. Vielleicht hat sich auch ein Tippfehler eingeschlichen.',
+      vanKod: 'HAST DU EINEN CODE?', megnyit: 'ÖFFNEN', alak: 'Der Code hat 5 oder 10 Zeichen. 0, O, 1 und I kommen nicht vor.',
+      hiba: 'Laden fehlgeschlagen. Prüfe deine Internetverbindung.', ujra: 'ERNEUT', tolt: 'Wird geladen…' },
+    en: { title: 'Shared ride', kort: 'shared a loop with you', menetet: 'shared a ride with you',
+      veletlen: 'RANDOM RIDE', menet: 'RIDE', oraHosszu: ' H', foAdatok: 'KEY FACTS', idoCim: 'TIME', kanyar: 'CURVES', szint: 'ELEV. M', ora: 'h', perc: 'min',
+      kodCim: 'THE CODE', kodInfo: 'Enter it in the app under Random Ride and start navigating.',
+      meddig: function (n) { return n === 1 ? 'Valid for 1 more day.' : 'Valid for ' + n + ' more days.'; }, masol: 'COPY CODE', masolva: 'COPIED', megosztom: 'SHARE', linkMasolva: 'LINK COPIED',
+      nemEl: 'THIS CODE IS NOT VALID', nemElInfo: 'Shared rides expire after 30 days. There may also be a typo in the code.',
+      vanKod: 'HAVE A CODE?', megnyit: 'OPEN', alak: 'The code has 5 or 10 characters. It never contains 0, O, 1 or I.',
+      hiba: 'Could not load. Check your internet connection.', ujra: 'RETRY', tolt: 'Loading…' }
+  };
+  var LOC = { hu: 'hu-HU', de: 'de-DE', en: 'en-GB' };
+  var kod = RR.kodTisztit(new URLSearchParams(location.search).get('k'));
+  var nyelv = RR.nyelvValaszt(), allapot = 'tolt', adat = null;
+  var tartalom = document.getElementById('tartalom');
+  function el(tag, osztaly, szoveg) {
+    var e = document.createElement(tag);
+    if (osztaly) e.className = osztaly;
+    if (szoveg != null) e.textContent = szoveg; // DB-bol jovo szoveg SOHA nem kerul HTML-kent az oldalba
+    return e;
+  }
+  function szam(x, tizedes) {
+    return Number(x).toLocaleString(LOC[nyelv], { minimumFractionDigits: tizedes, maximumFractionDigits: tizedes });
+  }
+  function ido(mp) {
+    var t = SZ[nyelv], h = Math.floor(mp / 3600), m = Math.floor((mp % 3600) / 60);
+    return h > 0 ? h + ' ' + t.ora + ' ' + m + ' ' + t.perc : m + ' ' + t.perc;
+  }
+  function gomb(osztaly, felirat, mit) {
+    var b = el('button', osztaly, felirat);
+    b.type = 'button'; b.style.cursor = 'pointer'; b.onclick = function () { mit(b); };
+    return b;
+  }
+  function letoltes(masodlagos) {
+    var a = el('a', masodlagos ? 'gomb masodlagos' : 'gomb', RR.letoltesFelirat(nyelv));
+    a.href = RR.letoltesUrl(nyelv); a.style.cursor = 'pointer';
+    return a;
+  }
+  function masol(b, szoveg, kesz, eredeti) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(szoveg).then(function () {
+      b.textContent = kesz;
+      setTimeout(function () { b.textContent = eredeti; }, 2000);
+    }).catch(function () {});
+  }
+  function kodKartya(t) {
+    var k = el('form', 'kartya kod-kartya');
+    k.appendChild(el('p', 'kartya-cim', t.vanKod));
+    var m = el('input', 'kod-mezo');
+    m.placeholder = '7F3K4'; m.maxLength = 12; m.autocomplete = 'off'; m.spellcheck = false;
+    m.setAttribute('autocapitalize', 'characters'); m.setAttribute('aria-label', t.vanKod);
+    var uz = el('p', 'halk', ''); uz.hidden = true;
+    var g = el('button', 'gomb', t.megnyit); g.type = 'submit';
+    k.onsubmit = function (e) {
+      e.preventDefault();
+      var uj = RR.kodTisztit(m.value);
+      if (uj) { location.href = '/r?k=' + uj; return; }
+      uz.textContent = t.alak; uz.hidden = false;
+    };
+    k.appendChild(m); k.appendChild(uz); k.appendChild(g);
+    return k;
+  }
+  function rajzolOk(t) {
+    var ki = el('div', 'megoszto');
+    var av = el('div', 'avatar avatar-betu mini', (adat.megoszto || '?').charAt(0).toUpperCase());
+    var kep = RR.biztonsagosKep(adat.megoszto_kep);
+    if (kep) { var i = el('img', 'avatar-kep'); i.alt = ''; i.onerror = function () { i.remove(); }; i.src = kep; av.appendChild(i); }
+    ki.appendChild(av);
+    var sz = el('div');
+    sz.appendChild(el('b', null, '@' + (adat.megoszto || '?')));
+    sz.appendChild(el('span', null, adat.forras === 'menet' ? t.menetet : t.kort));
+    ki.appendChild(sz);
+    tartalom.appendChild(ki);
+    var nev = adat.nev || (adat.forras === 'menet' ? t.menet
+      : t.veletlen + (adat.ido_mp ? ' · ' + Math.max(1, Math.round(adat.ido_mp / 3600)) + t.oraHosszu : ''));
+    tartalom.appendChild(el('h1', 'utnev', nev));
+
+    var tk = el('div', 'terkep magas');
+    tartalom.appendChild(tk);
+    RR.terkep(tk, adat.koordinatak, nyelv);
+
+    var cellak = [];
+    if (adat.tav_km != null) cellak.push([szam(adat.tav_km, 1), 'KM']);
+    if (adat.ido_mp) cellak.push([ido(Number(adat.ido_mp)), t.idoCim]);
+    if (adat.kanyar != null) cellak.push([String(adat.kanyar), t.kanyar]);
+    if (adat.szint != null && Number(adat.szint) > 0) cellak.push([szam(adat.szint, 0), t.szint]);
+    if (cellak.length) {
+      tartalom.appendChild(el('p', 'szekcio-cim', t.foAdatok));
+      var racs = el('div', 'racs');
+      racs.style.gridTemplateColumns = 'repeat(' + (cellak.length === 4 ? 2 : cellak.length) + ', 1fr)';
+      cellak.forEach(function (c) {
+        var d = el('div', 'cella');
+        d.appendChild(el('div', 'ertek', c[0])); d.appendChild(el('div', 'cimke', c[1]));
+        racs.appendChild(d);
+      });
+      tartalom.appendChild(racs);
+    }
+
+    var k = el('div', 'kartya kod-kartya');
+    k.appendChild(el('p', 'kartya-cim', t.kodCim));
+    k.appendChild(el('p', 'kod' + (kod.length > 5 ? ' hosszu' : ''), kod));
+    k.appendChild(el('p', 'halk', t.kodInfo));
+    var nap = Math.ceil((new Date(adat.lejar) - new Date()) / 86400000);
+    if (nap > 0) k.appendChild(el('p', 'halk', t.meddig(nap)));
+    k.appendChild(gomb('gomb', t.masol, function (b) { masol(b, kod, SZ[nyelv].masolva, SZ[nyelv].masol); }));
+    tartalom.appendChild(k);
+    tartalom.appendChild(letoltes(false));
+    tartalom.appendChild(gomb('gomb masodlagos', t.megosztom, function (b) {
+      var url = location.origin + '/r?k=' + kod;
+      if (navigator.share) { navigator.share({ title: 'Redline Riders', url: url }).catch(function () {}); return; }
+      masol(b, url, SZ[nyelv].linkMasolva, SZ[nyelv].megosztom);
+    }));
+    RR.letoltesSav(nyelv);
+  }
+  function rajzol() {
+    var t = SZ[nyelv];
+    document.documentElement.lang = nyelv;
+    document.title = 'Redline Riders – ' + t.title;
+    RR.nyelvSav(document.getElementById('nyelv'), nyelv, function (u) { nyelv = u; rajzol(); });
+    tartalom.textContent = '';
+    tartalom.className = allapot === 'ok' ? 'utlap' : 'kozep';
+    if (allapot === 'tolt') { tartalom.appendChild(el('p', 'halk', t.tolt)); return; }
+    if (allapot === 'ok') { rajzolOk(t); return; }
+    var r = el('img', 'red'); r.src = '/red_waving.png'; r.alt = ''; tartalom.appendChild(r);
+    if (allapot === 'hiba') {
+      tartalom.appendChild(el('p', 'cim', t.hiba));
+      tartalom.appendChild(gomb('gomb', t.ujra, betolt));
+      return;
+    }
+    // Kod nelkul (/r) csak a beiro mezo latszik, a "nem el" szoveg nelkul.
+    if (allapot === 'nincs') { tartalom.appendChild(el('p', 'nev', t.nemEl)); tartalom.appendChild(el('p', 'halk', t.nemElInfo)); }
+    tartalom.appendChild(kodKartya(t));
+    tartalom.appendChild(letoltes(true));
+  }
+  function betolt() {
+    if (!kod) { allapot = new URLSearchParams(location.search).get('k') ? 'nincs' : 'beir'; rajzol(); return; }
+    allapot = 'tolt'; rajzol();
+    RR.rpc('megosztas_nyit', { p_kod: kod }).then(function (v) {
+      if (v && v.ok && v.forras === 'ut') { location.replace('/route/' + v.route_id); return; }
+      if (v && v.ok) { adat = v; allapot = 'ok'; } else { allapot = 'nincs'; }
+      rajzol();
+    }).catch(function () { allapot = 'hiba'; rajzol(); });
+  }
+  betolt();
+})();
+</script>
+</body>
+</html>
