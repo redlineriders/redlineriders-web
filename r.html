@@ -153,7 +153,8 @@
     k.appendChild(gomb('gomb', t.masol, function (b) { masol(b, kod, SZ[nyelv].masolva, SZ[nyelv].masol); }));
     tartalom.appendChild(k);
     tartalom.appendChild(letoltes(false));
-    tartalom.appendChild(gomb('gomb masodlagos', t.megosztom, function (b) {
+    // BARATI kodnal NINCS megosztas gomb (Zsolt 2026-12-26): a teljes kor az otthont mutatja, ne kinaljuk a tovabbkuldeset.
+    if (adat.fajta === 'kozossegi') tartalom.appendChild(gomb('gomb masodlagos', t.megosztom, function (b) {
       var url = location.origin + '/r?k=' + kod;
       if (navigator.share) { navigator.share({ title: 'Redline Riders', url: url }).catch(function () {}); return; }
       masol(b, url, SZ[nyelv].linkMasolva, SZ[nyelv].megosztom);
