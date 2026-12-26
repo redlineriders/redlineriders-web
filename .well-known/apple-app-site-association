@@ -1,0 +1,41 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "37JX434F22.com.redlineriders.app"
+        ],
+        "components": [
+          {
+            "/": "/r",
+            "comment": "megosztott kod: /r?k=KOD"
+          },
+          {
+            "/": "/route/?*",
+            "comment": "ut, a vaszonkep QR-kodja"
+          },
+          {
+            "/": "/route",
+            "exclude": true
+          },
+          {
+            "/": "/terms",
+            "exclude": true
+          },
+          {
+            "/": "/legal",
+            "exclude": true
+          },
+          {
+            "/": "/?????",
+            "comment": "kozossegi kod"
+          },
+          {
+            "/": "/??????????",
+            "comment": "barati kod"
+          }
+        ]
+      }
+    ]
+  }
+}
